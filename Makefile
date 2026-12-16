@@ -3,8 +3,11 @@ STRATEGY ?= NAIVE
 VUS ?= 200
 ITERATIONS ?= 2000
 STOCK ?= 100
+# 결과 파일 묶음 이름. 다음 단계로 넘어갈 때 바꾼다 (make load-order PHASE=phase3 처럼 덮어써도 됨)
+PHASE ?= phase2
+LABEL ?=
 
-.PHONY: help infra-up infra-up-kafka infra-up-search infra-down infra-clean metrics-reset run test load-order load-compare
+.PHONY: help infra-up infra-up-kafka infra-up-search infra-down infra-clean metrics-reset run test load-order load-compare results
 
 help:
 	@grep -E '^[a-z-]+:.*##' Makefile | awk -F':.*## ' '{printf "  %-18s %s\n", $$1, $$2}'
@@ -34,10 +37,16 @@ run: ## Spring 앱 실행 (localhost:8080)
 test: ## 테스트
 	./gradlew test
 
-load-order: ## 타임딜 주문 부하 (예: make load-order STRATEGY=NAIVE VUS=200)
-	docker compose --profile k6 run --rm \
+load-order: ## 타임딜 주문 부하 + 결과 파일 저장 (예: make load-order STRATEGY=NAIVE VUS=200 LABEL=메모)
+	@mkdir -p loadtest/results/runs
+	@docker compose --profile k6 run --rm \
 		-e STRATEGY=$(STRATEGY) -e VUS=$(VUS) -e ITERATIONS=$(ITERATIONS) -e STOCK=$(STOCK) \
-		k6 run -o experimental-prometheus-rw /scripts/flash-sale-order.js
+		-e PHASE=$(PHASE) -e LABEL=$(LABEL) \
+		k6 run -o experimental-prometheus-rw /scripts/flash-sale-order.js; \
+	status=$$?; python3 loadtest/results/build_index.py; exit $$status
+
+results: ## 결과 비교표(loadtest/results/README.md) 다시 만들기
+	@python3 loadtest/results/build_index.py
 
 STRATEGIES ?= PESSIMISTIC_LOCK OPTIMISTIC_LOCK CONDITIONAL_UPDATE REDIS_LUA
 

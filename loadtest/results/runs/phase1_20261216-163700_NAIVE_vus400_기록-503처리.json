@@ -1,0 +1,38 @@
+{
+  "time": "2026-12-16 16:37:00",
+  "phase": "phase1",
+  "label": "기록-503처리",
+  "strategy": "NAIVE",
+  "vus": 400,
+  "iterations": 4000,
+  "durationSec": 16.2,
+  "rps": 247,
+  "stock": 100,
+  "unavailable": 14,
+  "conflict": 0,
+  "failed": 0,
+  "thresholdsPassed": false,
+  "failedThresholds": [],
+  "created": 994,
+  "soldOut": 2992,
+  "latencyMs": {
+    "avg": 1560,
+    "min": 191,
+    "p50": 781,
+    "p90": 4580,
+    "p95": 5040,
+    "p99": null,
+    "max": 5910
+  },
+  "consistency": {
+    "productId": 1,
+    "initialStock": 100,
+    "currentStock": 0,
+    "redisStock": null,
+    "orderCount": 994,
+    "soldQuantity": 994,
+    "oversold": 894,
+    "lostUpdates": 894,
+    "consistent": false
+  }
+}

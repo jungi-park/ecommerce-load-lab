@@ -1,0 +1,38 @@
+{
+  "time": "2026-12-16 16:24:00",
+  "phase": "phase1",
+  "label": "기록",
+  "strategy": "NAIVE",
+  "vus": 200,
+  "iterations": 2000,
+  "durationSec": null,
+  "rps": null,
+  "stock": 100,
+  "unavailable": 0,
+  "conflict": 0,
+  "failed": 0,
+  "thresholdsPassed": false,
+  "failedThresholds": [],
+  "created": 995,
+  "soldOut": 1005,
+  "latencyMs": {
+    "avg": null,
+    "min": null,
+    "p50": null,
+    "p90": null,
+    "p95": 2540,
+    "p99": null,
+    "max": null
+  },
+  "consistency": {
+    "productId": 1,
+    "initialStock": 100,
+    "currentStock": 0,
+    "redisStock": null,
+    "orderCount": 995,
+    "soldQuantity": 995,
+    "oversold": 895,
+    "lostUpdates": 895,
+    "consistent": false
+  }
+}

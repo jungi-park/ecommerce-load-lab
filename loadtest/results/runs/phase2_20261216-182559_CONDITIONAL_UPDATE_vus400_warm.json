@@ -1,0 +1,41 @@
+{
+  "time": "2026-12-16 18:25:59",
+  "phase": "phase2",
+  "label": "warm",
+  "strategy": "CONDITIONAL_UPDATE",
+  "vus": 400,
+  "iterations": 4000,
+  "stock": 100,
+  "durationSec": 6.7,
+  "rps": 597,
+  "created": 100,
+  "soldOut": 3900,
+  "unavailable": 0,
+  "conflict": 0,
+  "failed": 0,
+  "failedNoResponse": 0,
+  "latencyMs": {
+    "avg": 630,
+    "min": 16,
+    "p50": 556,
+    "p90": 1096,
+    "p95": 1347,
+    "p99": 1651,
+    "max": 2217
+  },
+  "consistency": {
+    "productId": 1,
+    "currentStock": 0,
+    "orderCount": 100,
+    "lostUpdates": 0,
+    "consistent": true,
+    "initialStock": 100,
+    "redisStock": 100,
+    "soldQuantity": 100,
+    "oversold": 0
+  },
+  "thresholdsPassed": false,
+  "failedThresholds": [
+    "http_req_duration{name:place_order} p(99)<1000"
+  ]
+}

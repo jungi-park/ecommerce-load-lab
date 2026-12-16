@@ -4,6 +4,7 @@
 
 - 스택: Kotlin, Spring Boot 3.3, JPA, MySQL 8, Redis, Kafka(KRaft), Elasticsearch(nori), Prometheus, Grafana, k6
 - 로드맵: [docs/00-roadmap.md](docs/00-roadmap.md)
+- 부하 테스트 결과 모음 (단계별 비교표): [loadtest/results/README.md](loadtest/results/README.md)
 
 ## 빠른 시작
 
