@@ -1,0 +1,9 @@
+.gradle/
+build/
+.idea/
+*.iml
+.DS_Store
+out/
+
+# 로컬 전용 메모 (공개 레포에 올리지 않음)
+docs/_private/

@@ -1,0 +1,13 @@
+global:
+  scrape_interval: 5s      # 부하 테스트는 수십 초 단위라 기본 15s면 그래프가 뭉개진다
+  evaluation_interval: 5s
+
+scrape_configs:
+  - job_name: ecommerce-app
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["host.docker.internal:8080"]
+
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]

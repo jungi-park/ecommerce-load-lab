@@ -1,0 +1,794 @@
+{
+  "uid": "load-lab",
+  "title": "Load Lab - 한눈에 보기",
+  "timezone": "browser",
+  "refresh": "5s",
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "schemaVersion": 39,
+  "panels": [
+    {
+      "type": "row",
+      "title": "HTTP (앱이 받은 요청)",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "type": "timeseries",
+      "title": "RPS (주소별, 상태 합산)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "전체"
+            },
+            "properties": [
+              {
+                "id": "custom.lineWidth",
+                "value": 3
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "white"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "max",
+            "mean"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(http_server_requests_seconds_count{application=\"ecommerce-load-lab\", uri!~\"/actuator.*\"}[30s]))",
+          "legendFormat": "전체"
+        },
+        {
+          "refId": "B",
+          "expr": "sum by (method, uri) (rate(http_server_requests_seconds_count{application=\"ecommerce-load-lab\", uri!~\"/actuator.*\"}[30s]))",
+          "legendFormat": "{{method}} {{uri}}"
+        }
+      ],
+      "description": "주소(uri)별 초당 HTTP 요청 수(RPS). 응답 코드(201/409/503 등)를 모두 합친 값이다. DB 트랜잭션 수(TPS)는 아래 'RPS vs TPS' 패널, 성공한 주문만은 '주문 결과/초' 패널을 본다."
+    },
+    {
+      "type": "timeseries",
+      "title": "RPS (주소·상태별)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 1,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "전체"
+            },
+            "properties": [
+              {
+                "id": "custom.lineWidth",
+                "value": 3
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "white"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "max",
+            "mean"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(http_server_requests_seconds_count{application=\"ecommerce-load-lab\", uri!~\"/actuator.*\"}[30s]))",
+          "legendFormat": "전체"
+        },
+        {
+          "refId": "B",
+          "expr": "sum by (method, uri, status) (rate(http_server_requests_seconds_count{application=\"ecommerce-load-lab\", uri!~\"/actuator.*\"}[30s]))",
+          "legendFormat": "{{method}} {{uri}} {{status}}"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "응답시간 p50 / p95 / p99 (서버 측)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 9,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "max",
+            "mean"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.50, sum by (le, uri) (rate(http_server_requests_seconds_bucket{application=\"ecommerce-load-lab\", uri!~\"/actuator.*\"}[30s])))",
+          "legendFormat": "p50 {{uri}}"
+        },
+        {
+          "refId": "B",
+          "expr": "histogram_quantile(0.95, sum by (le, uri) (rate(http_server_requests_seconds_bucket{application=\"ecommerce-load-lab\", uri!~\"/actuator.*\"}[30s])))",
+          "legendFormat": "p95 {{uri}}"
+        },
+        {
+          "refId": "C",
+          "expr": "histogram_quantile(0.99, sum by (le, uri) (rate(http_server_requests_seconds_bucket{application=\"ecommerce-load-lab\", uri!~\"/actuator.*\"}[30s])))",
+          "legendFormat": "p99 {{uri}}"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "RPS vs TPS (HTTP 요청 vs DB 트랜잭션)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 9,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "RPS: HTTP 요청/s"
+            },
+            "properties": [
+              {
+                "id": "custom.lineWidth",
+                "value": 3
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "white"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "TPS: DB 트랜잭션/s (커밋+롤백+시작실패)"
+            },
+            "properties": [
+              {
+                "id": "custom.lineWidth",
+                "value": 3
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "max",
+            "mean"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(http_server_requests_seconds_count{application=\"ecommerce-load-lab\", uri!~\"/actuator.*\"}[30s]))",
+          "legendFormat": "RPS: HTTP 요청/s"
+        },
+        {
+          "refId": "B",
+          "expr": "sum(rate(lab_db_transactions_total[30s]))",
+          "legendFormat": "TPS: DB 트랜잭션/s (커밋+롤백+시작실패)"
+        },
+        {
+          "refId": "C",
+          "expr": "sum by (result) (rate(lab_db_transactions_total[30s]))",
+          "legendFormat": "TPS · {{result}}"
+        }
+      ],
+      "description": "RPS는 HTTP 요청 수, TPS는 새로 시작된 DB 트랜잭션 수(lab_db_transactions_total). Phase 1은 주문 1건 = 트랜잭션 1번이라 두 선이 거의 겹친다. 캐시·Redis를 쓰면 TPS가 RPS보다 낮아지고, 한 요청에서 여러 번 커밋하면 높아진다. rollback = 품절 등 예외, begin_failed = 커넥션을 못 받아 시작도 못 함(503)."
+    },
+    {
+      "type": "row",
+      "title": "주문 결과 (비즈니스 지표)",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 17,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "type": "timeseries",
+      "title": "주문 결과/초 (strategy, result)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 18,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "max",
+            "mean"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (strategy, result) (rate(lab_orders_total[30s]))",
+          "legendFormat": "{{strategy}} {{result}}"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "주문 결과 (최근 1분 증가량)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 18,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "전체"
+            },
+            "properties": [
+              {
+                "id": "custom.lineWidth",
+                "value": 3
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "white"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(increase(lab_orders_total[1m]))",
+          "legendFormat": "전체"
+        },
+        {
+          "refId": "B",
+          "expr": "sum by (strategy, result) (increase(lab_orders_total[1m]))",
+          "legendFormat": "{{strategy}} {{result}}"
+        }
+      ],
+      "description": "각 시점에서 직전 1분 동안 늘어난 주문 수. 실행 1번(16초)이 끝나면 약 1분 동안 같은 높이의 산으로 보이고, 산의 최고점(Max)이 그 실행의 건수다. 앱 재시작으로 카운터가 0이 되어도 increase()가 보정한다. Prometheus가 구간 끝을 추정(외삽)하므로 정확히 4000이 아니라 조금 다를 수 있다."
+    },
+    {
+      "type": "timeseries",
+      "title": "낙관적 락 재시도/초 (OPTIMISTIC_LOCK)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 26,
+        "w": 24,
+        "h": 6
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "max",
+            "mean"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(lab_optimistic_retries_total[30s]))",
+          "legendFormat": "재시도/s"
+        },
+        {
+          "refId": "B",
+          "expr": "sum(rate(lab_orders_total{strategy=\"OPTIMISTIC_LOCK\", result=\"success\"}[30s]))",
+          "legendFormat": "성공/s"
+        }
+      ],
+      "description": "성공 1건을 위해 몇 번 다시 시도했나. 재시도가 성공보다 훨씬 많으면 경합이 심해 낙관적 락이 맞지 않는 곳이다."
+    },
+    {
+      "type": "row",
+      "title": "DB 커넥션 풀 (HikariCP)",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "type": "timeseries",
+      "title": "커넥션 active / idle / pending",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 33,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "max",
+            "mean"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(hikaricp_connections_active{application=\"ecommerce-load-lab\"})",
+          "legendFormat": "active"
+        },
+        {
+          "refId": "B",
+          "expr": "sum(hikaricp_connections_idle{application=\"ecommerce-load-lab\"})",
+          "legendFormat": "idle"
+        },
+        {
+          "refId": "C",
+          "expr": "sum(hikaricp_connections_pending{application=\"ecommerce-load-lab\"})",
+          "legendFormat": "pending (기다리는 스레드)"
+        },
+        {
+          "refId": "D",
+          "expr": "max(hikaricp_connections_max{application=\"ecommerce-load-lab\"})",
+          "legendFormat": "max"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "커넥션 획득 대기시간 / 타임아웃",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 33,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "max",
+            "mean"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "rate(hikaricp_connections_acquire_seconds_sum[30s]) / rate(hikaricp_connections_acquire_seconds_count[30s])",
+          "legendFormat": "평균 획득 대기(s)"
+        },
+        {
+          "refId": "B",
+          "expr": "rate(hikaricp_connections_timeout_total[30s])",
+          "legendFormat": "timeout/s"
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "title": "JVM / Tomcat",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 41,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "type": "timeseries",
+      "title": "스레드 (JVM live, Tomcat busy)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 42,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "max",
+            "mean"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "jvm_threads_live_threads{application=\"ecommerce-load-lab\"}",
+          "legendFormat": "jvm live"
+        },
+        {
+          "refId": "B",
+          "expr": "tomcat_threads_busy_threads{application=\"ecommerce-load-lab\"}",
+          "legendFormat": "tomcat busy"
+        },
+        {
+          "refId": "C",
+          "expr": "tomcat_threads_config_max_threads{application=\"ecommerce-load-lab\"}",
+          "legendFormat": "tomcat max"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Heap 사용량 / GC 정지",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 42,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "max",
+            "mean"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(jvm_memory_used_bytes{application=\"ecommerce-load-lab\", area=\"heap\"})",
+          "legendFormat": "heap used"
+        },
+        {
+          "refId": "B",
+          "expr": "rate(jvm_gc_pause_seconds_sum[30s])",
+          "legendFormat": "gc pause s/s {{gc}}"
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "title": "k6 (클라이언트가 체감한 값)",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 50,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "type": "timeseries",
+      "title": "k6 가상 사용자 수 / 주문 요청 수",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 51,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "max",
+            "mean"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (strategy) (k6_vus)",
+          "legendFormat": "동시 사용자(VU) [{{strategy}}]"
+        },
+        {
+          "refId": "B",
+          "expr": "sum by (strategy) (rate(k6_http_reqs_total{name=\"place_order\"}[30s]))",
+          "legendFormat": "주문 요청/s [{{strategy}}]"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "k6 주문 응답시간 (클라이언트 측) — 201 성공 / 409 품절",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 51,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "max",
+            "mean"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "k6_http_req_duration_p50{name=\"place_order\", status=~\"201|409\"}",
+          "legendFormat": "p50 · {{status}} [{{strategy}}]"
+        },
+        {
+          "refId": "B",
+          "expr": "k6_http_req_duration_p95{name=\"place_order\", status=~\"201|409\"}",
+          "legendFormat": "p95 · {{status}} [{{strategy}}]"
+        },
+        {
+          "refId": "C",
+          "expr": "k6_http_req_duration_p99{name=\"place_order\", status=~\"201|409\"}",
+          "legendFormat": "p99 · {{status}} [{{strategy}}]"
+        },
+        {
+          "refId": "D",
+          "expr": "k6_http_req_duration_max{name=\"place_order\", status=~\"201|409\"}",
+          "legendFormat": "max · {{status}} [{{strategy}}]"
+        }
+      ]
+    }
+  ],
+  "tags": [
+    "load-lab"
+  ]
+}

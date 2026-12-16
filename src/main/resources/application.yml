@@ -1,0 +1,48 @@
+spring:
+  application:
+    name: ecommerce-load-lab
+  datasource:
+    url: jdbc:mysql://localhost:3307/ecommerce?serverTimezone=Asia/Seoul&characterEncoding=UTF-8&allowPublicKeyRetrieval=true&useSSL=false
+    username: lab
+    password: lab
+    hikari:
+      # 일부러 작게 잡는다: 부하가 오면 "커넥션 대기"가 먼저 터지는 걸 눈으로 보기 위해
+      maximum-pool-size: 10
+      minimum-idle: 10
+      connection-timeout: 3000   # 3초 안에 커넥션을 못 받으면 실패 (기본 30초는 너무 길어서 장애가 숨는다)
+  jpa:
+    open-in-view: false          # 컨트롤러까지 커넥션을 잡고 있지 않도록
+    hibernate:
+      ddl-auto: validate         # 스키마는 Flyway가 책임진다
+    properties:
+      hibernate:
+        format_sql: false
+  flyway:
+    enabled: true
+
+server:
+  tomcat:
+    mbeanregistry:
+      enabled: true              # tomcat_threads_busy_threads 지표를 노출
+    threads:
+      max: 200                   # 기본값. 스레드 200 vs 커넥션 10 → 왜 문제가 되는지 Phase 1에서 관찰
+    accept-count: 100
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+  metrics:
+    tags:
+      application: ${spring.application.name}
+    distribution:
+      # 평균이 아니라 p95/p99를 보려면 히스토그램 버킷이 필요하다
+      percentiles-histogram:
+        http.server.requests: true
+      slo:
+        http.server.requests: 50ms,100ms,300ms,1s,3s
+
+logging:
+  level:
+    org.hibernate.SQL: info
