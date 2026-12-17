@@ -8,8 +8,12 @@ PHASE ?= phase3
 LABEL ?=
 # Phase 3: 레이트리밋(입구 통) "용량/초당충전", 비우면 끔 (예: RATE_LIMIT=50/250)
 RATE_LIMIT ?=
+# Phase 3-B: 대기열 작업자가 한 번에 꺼낼 최대 인원 (1 = 묶지 않음)
+BATCH ?= 50
+POLL_MS ?= 200
+POLL_MAX_MS ?= 2000
 
-.PHONY: help infra-up infra-up-kafka infra-up-search infra-down infra-clean metrics-reset run test load-order load-compare results env
+.PHONY: help infra-up infra-up-kafka infra-up-search infra-down infra-clean metrics-reset run test load-order load-queue load-compare results env
 
 help:
 	@grep -E '^[a-z-]+:.*##' Makefile | awk -F':.*## ' '{printf "  %-18s %s\n", $$1, $$2}'
@@ -46,6 +50,14 @@ load-order: ## 타임딜 주문 부하 + 결과 파일 저장 (예: make load-or
 		-e PHASE=$(PHASE) -e LABEL=$(LABEL) \
 		-e RATE_LIMIT=$(RATE_LIMIT) \
 		k6 run -o experimental-prometheus-rw /scripts/flash-sale-order.js; \
+	status=$$?; python3 loadtest/results/build_index.py; exit $$status
+
+load-queue: ## 대기열 주문 부하 + 결과 파일 저장 (예: make load-queue BATCH=50 STOCK=4000 LABEL=capacity)
+	@mkdir -p loadtest/results/runs
+	@docker compose --profile k6 run --rm \
+		-e VUS=$(VUS) -e ITERATIONS=$(ITERATIONS) -e STOCK=$(STOCK) \
+		-e PHASE=$(PHASE) -e LABEL=$(LABEL) -e BATCH=$(BATCH) -e POLL_MS=$(POLL_MS) -e POLL_MAX_MS=$(POLL_MAX_MS) \
+		k6 run -o experimental-prometheus-rw /scripts/flash-sale-queue.js; \
 	status=$$?; python3 loadtest/results/build_index.py; exit $$status
 
 results: ## 결과 비교표(loadtest/results/README.md) 다시 만들기

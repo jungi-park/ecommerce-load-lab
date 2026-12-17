@@ -13,6 +13,83 @@ Phase 1에서 재고 100개짜리 상품이 **994개 팔리는** 걸 봤습니�
 | **조건부 UPDATE** | 아이들이 직접 안 고치고 **선생님(DB)에게 "남았으면 하나 빼 주세요"** 라고 부탁. 선생님은 한 번에 한 명씩, 확인과 빼기를 한 동작으로 |
 | **Redis Lua** | 교실 **문 앞에서 번호표 100장**을 나눠 줌. 번호표 받은 100명만 교실(DB)에 들어감. 나머지 100명은 문 앞에서 바로 "끝났어요" |
 
+## 🗺️ 그림으로 보기
+
+### 아키텍처: 같은 API, 전략만 바꿈
+```mermaid
+flowchart LR
+    K6["k6"] --> C["POST /orders?strategy="]
+    C --> P{"OrderPlacer<br/>전략 선택"}
+    P -->|NAIVE| N["SELECT → 계산 → UPDATE<br/>❌ 초과 판매"]
+    P -->|PESSIMISTIC_LOCK| PL["SELECT FOR UPDATE<br/>→ UPDATE → INSERT"]
+    P -->|OPTIMISTIC_LOCK| OL["SELECT version<br/>→ UPDATE WHERE version<br/>실패하면 재시도 최대 10번"]
+    P -->|CONDITIONAL_UPDATE| CU["UPDATE WHERE stock ≥ 1<br/>→ INSERT"]
+    P -->|REDIS_LUA| RL["Redis Lua 차감<br/>→ 조건부 UPDATE → INSERT"]
+    N & PL & OL & CU --> DB[("MySQL")]
+    RL --> R[("Redis 재고 사본")]
+    RL --> DB
+```
+
+### 시간 흐름: 행 락을 쥐는 구간
+주문 성공 TPS 실측(재고 4,000)으로 계산한 "주문 1건이 행 락을 쥐는 시간" = 1 ÷ TPS.
+```mermaid
+sequenceDiagram
+    autonumber
+    participant A as 앱 (커넥션 1개)
+    participant DB as product 1번 행
+    rect rgb(255, 235, 235)
+    Note over A,DB: PESSIMISTIC_LOCK: 약 13ms (76 TPS)
+    A->>DB: SELECT ... FOR UPDATE (락 시작)
+    A->>DB: UPDATE stock
+    A->>DB: INSERT orders
+    A->>DB: COMMIT (fsync 2번, 락 해제)
+    end
+    rect rgb(235, 245, 255)
+    Note over A,DB: CONDITIONAL_UPDATE: 약 11ms (94 TPS)
+    A->>DB: UPDATE ... WHERE stock>=1 (락 시작)
+    A->>DB: INSERT orders
+    A->>DB: COMMIT (락 해제)
+    end
+    Note over A,DB: 왕복 1번을 줄여도 약 2ms 차이 → 락 시간의 대부분은 COMMIT
+```
+
+### REDIS_LUA: 품절 요청은 DB까지 안 간다
+```mermaid
+sequenceDiagram
+    autonumber
+    participant K as k6
+    participant A as 앱
+    participant R as Redis
+    participant DB as MySQL
+    K->>A: POST /orders
+    A->>R: Lua DECR (재고 사본)
+    alt 재고 없음
+        R-->>A: 0
+        A-->>K: 409 (실측 p50 44ms, DB 안 감)
+    else 재고 있음
+        R-->>A: 1
+        A->>DB: 조건부 UPDATE + INSERT + COMMIT
+        A-->>K: 201 (실측 p50 1,107ms, DB 줄을 선다)
+    end
+    Note over K,DB: 성공 TPS는 약 90으로 조건부 UPDATE(94)와 같다<br/>Redis는 "안 될 요청"을 일찍 돌려보낼 뿐 파는 속도는 못 올린다
+```
+
+### OPTIMISTIC_LOCK이 무너진 과정 (재고 4,000)
+```mermaid
+sequenceDiagram
+    participant K as k6
+    participant A as 앱
+    participant DB as MySQL
+    K->>A: POST /orders (t=0)
+    loop 최대 10번, 백오프
+        A->>DB: UPDATE WHERE version=v
+        DB-->>A: 0행 (누가 먼저 바꿈)
+    end
+    Note over K: t=10s 타임아웃, k6는 실패로 기록
+    A->>DB: 재시도 계속 → 결국 성공, COMMIT
+    Note over K,DB: k6 성공 718 vs DB 주문 2,522<br/>약 1,800건이 "유령 주문"
+```
+
 ## 🔧 무엇을 만들었나
 
 | 파일 | 핵심 SQL / 동작 |

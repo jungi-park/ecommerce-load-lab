@@ -40,6 +40,37 @@
 | 6 | 상품 조회·검색 | 조회 폭주, 캐시 만료 순간 DB 몰림 | Redis 캐시(스탬피드 방지), Elasticsearch(nori/ngram, knn) |
 | 7 | 운영 | 알림, 대시보드, 회고 | Grafana 알림, consumer lag, 결과 정리 |
 
+## 🗺️ 그림으로 보기: 지금까지 붙인 것 (Phase 3까지)
+
+> 앞으로 할 Phase(4~7)는 **끝난 뒤** 각 문서와 이 그림에 추가합니다.
+
+```mermaid
+flowchart LR
+    K6["k6 부하"] --> App
+    subgraph App["Spring 앱"]
+        direction TB
+        RL["Phase 3-A<br/>레이트리밋 인터셉터"]
+        ORD["Phase 1·2<br/>POST /orders<br/>재고 전략 5가지"]
+        Q["Phase 3-B<br/>POST /queue/orders<br/>+ 작업자 1개 (묶음 커밋)"]
+        RL --> ORD
+    end
+    ORD --> DB[("MySQL<br/>product, orders")]
+    Q --> DB
+    RL --> R[("Redis<br/>토큰 버킷, 재고 사본,<br/>대기열 ZSET")]
+    ORD -. "REDIS_LUA" .-> R
+    Q --> R
+    App -. "5초마다 수집" .-> P["Prometheus"] --> G["Grafana"]
+    K6 -. "remote write" .-> P
+```
+
+### 단계별로 바뀐 숫자 (같은 노트북, VUS 400)
+```mermaid
+flowchart LR
+    P1["Phase 1 NAIVE<br/>재고 100에 994개 판매 ❌"] --> P2["Phase 2 정합성 ✅<br/>성공 TPS 76~94<br/>(커밋이 상한)"]
+    P2 --> P3A["Phase 3-A 레이트리밋<br/>p99 목표 통과<br/>대신 재고가 남고 누가 사는지 운"]
+    P3A --> P3B["Phase 3-B 대기열<br/>먼저 온 순서 + 묶음 커밋<br/>BATCH=1 28 TPS → BATCH=50 690 TPS<br/>재고 100/100, 번호표 순서 ✅"]
+```
+
 ## 우리가 협업하는 방식 (AI 페어 프로그래밍)
 
 1. Claude가 단계별 코드 + 부하 스크립트 + 문서 초안을 만든다.

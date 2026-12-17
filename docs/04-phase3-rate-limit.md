@@ -17,6 +17,49 @@ Phase 3는 두 단계로 나눕니다.
 안에 들어가 30분 줄을 섰다가 "꽉 찼어요"를 듣는 것(503, 3초 기다린 뒤 실패)보다,
 입구에서 바로 "1초 뒤에 오세요"를 듣는 것(429, 몇 ms)이 아이에게도 놀이공원에게도 낫습니다.
 
+## 🗺️ 그림으로 보기
+
+### 아키텍처: DB 앞에 입구 통을 둔다
+```mermaid
+flowchart LR
+    K6["k6"] --> I["RateLimitInterceptor<br/>POST /orders만"]
+    I -- "Lua 1번 (EVALSHA)" --> R[("Redis<br/>rl:{generation}:orders<br/>HASH tokens, ts")]
+    I -- "토큰 있음" --> O["OrderService<br/>(Phase 2 전략)"]
+    O --> H["Hikari 10"] --> DB[("MySQL")]
+    I -- "토큰 없음" --> E["GlobalExceptionHandler<br/>429 + Retry-After"]
+    Admin["PUT /lab/rate-limit"] -.-> S["RateLimitSettings<br/>@Volatile 정책 + generation"]
+    S -.-> I
+```
+
+### 시간 흐름: 요청 1번
+```mermaid
+sequenceDiagram
+    autonumber
+    participant K as k6
+    participant I as Interceptor
+    participant R as Redis (Lua)
+    participant DB as MySQL
+    K->>I: POST /orders
+    I->>R: TIME → 충전 계산 → 토큰 1개 빼기 (한 덩어리)
+    alt 토큰 없음
+        R-->>I: {0, 기다릴 ms}
+        I-->>K: 429 Retry-After (서버 안에서 수 ms, DB 커넥션 안 잡음)
+    else 토큰 있음
+        R-->>I: {1, 남은 토큰}
+        I->>DB: 주문 트랜잭션 (Phase 2 그대로)
+        DB-->>K: 201 / 409
+    end
+    Note over K,DB: 실측(비관적 락, VUS 400)<br/>50/250: 처리된 요청 p50 1,491ms (주문 처리 능력 약 76/s보다 많이 들여보냄)<br/>10/60: 처리 p50 636ms, p99 812ms (목표 통과, 대신 100개 중 52개만 팔림)
+```
+
+### 왜 250/s가 안 됐나: 들여보낸 양 vs 처리 능력
+```mermaid
+flowchart LR
+    A["입구 통<br/>초당 250 통과"] --> B{"DB 처리 능력<br/>성공 주문 약 76/s<br/>(capacity 실측)"}
+    B -- "76/s 처리" --> OK["응답"]
+    B -- "나머지 약 174/s" --> W["Hikari·Tomcat 앞에 쌓임<br/>pending 최대 189"]
+```
+
 ## 🔧 무엇을 만들었나
 
 | 파일 | 역할 |
@@ -235,3 +278,5 @@ make load-order STRATEGY=PESSIMISTIC_LOCK VUS=400 ITERATIONS=4000 RATE_LIMIT=10/
 ### 더 해 볼 수 있는 것
 - 성공 구간이 무거운 건 비관적 락의 성질이다. 같은 실험을 REDIS_LUA(성공 경로만 DB에 감)로 하면 결과가 달라질 것이다.
 - k6가 Retry-After만큼 기다렸다 다시 누르게 하면(실제 사용자에 더 가까움) 재고가 다 팔리는지.
+
+→ 다음: [Phase 3-B 대기열 + 묶어서 커밋하기](05-phase3-queue.md)

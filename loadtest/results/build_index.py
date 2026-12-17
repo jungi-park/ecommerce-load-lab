@@ -24,6 +24,10 @@ def row_md(r):
     cond = f"{r['vus']} / {r['iterations']:,} / {r['stock']}"
     if r.get("rateLimit"):
         cond += f" · RL {r['rateLimit']}"
+    q = r.get("queue")
+    if q:
+        fair = {True: "공정 ✅", False: "공정 ❌"}.get(q.get("fair"), "")
+        cond += f" · 성공 TPS {q['successTps']}" + (f" · {fair}" if fair else "")
     served = r.get("servedLatencyMs") or {}
     return (
         f"| {r['time'][5:16]} | {link} | {cond} | {cell(r.get('durationSec'), 's')} | {cell(r.get('rps'))} "
@@ -55,6 +59,7 @@ def main():
         "- 응답시간 = 주문 요청(`place_order`) 클라이언트 측 ms",
         "- 503 = 과부하(SERVICE_BUSY) + 낙관적 락 충돌(STOCK_CONFLICT)",
         "- 429 = 레이트리밋 거절, RL 용량/초당충전",
+        "- QUEUE_B{n} = 대기열(Phase 3-B), 묶음 최대 n건. 응답시간 = 줄 선 순간부터 결과를 알기까지, RPS는 결과 조회(폴링) 포함",
         "- 처리 p99 = 429를 뺀 실제로 처리된 요청(201/409)의 p99 (Phase 3부터 기록). 429는 수 ms라 전체 p99를 낮아 보이게 하므로 따로 본다",
         "",
     ]

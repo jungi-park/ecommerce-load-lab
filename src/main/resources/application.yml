@@ -2,7 +2,8 @@ spring:
   application:
     name: ecommerce-load-lab
   datasource:
-    url: jdbc:mysql://localhost:3307/ecommerce?serverTimezone=Asia/Seoul&characterEncoding=UTF-8&allowPublicKeyRetrieval=true&useSSL=false
+    url: jdbc:mysql://localhost:3307/ecommerce?serverTimezone=Asia/Seoul&characterEncoding=UTF-8&allowPublicKeyRetrieval=true&useSSL=false&rewriteBatchedStatements=true
+    # rewriteBatchedStatements: JDBC 배치 INSERT를 "INSERT ... VALUES (...),(...),..." 한 문장으로 바꿔 보낸다 (대기열 묶음 처리용)
     username: lab
     password: lab
     hikari:

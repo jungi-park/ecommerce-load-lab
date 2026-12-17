@@ -7,6 +7,56 @@
 모두가 "100"을 보고 "99"라고 덮어쓰니까, 사탕은 수십 개가 나갔는데 칠판은 99예요.
 이게 **갱신 유실(lost update)** 이고, 그 결과 가게는 **가진 것보다 더 많이 팔게(초과 판매)** 돼요.
 
+## 🗺️ 그림으로 보기
+
+### 아키텍처: 요청이 지나가는 줄 3개
+```mermaid
+flowchart LR
+    K6["k6<br/>VUS 200~400"] --> Q1["Tomcat 입구<br/>accept-count 100"]
+    Q1 --> T["Tomcat 스레드<br/>최대 200"]
+    T --> Q2["Hikari 대기<br/>최대 3초 → 503"]
+    Q2 --> C["커넥션 10개"]
+    C --> Q3["product 1번 행 락<br/>UPDATE가 커밋까지 쥠"]
+    Q3 --> DB[("MySQL")]
+```
+VUS 400일 때 실측: 스레드 200개 모두 바쁨, 커넥션 대기 최대 189, 커넥션 획득 최대 3.01초 (22건은 3초를 넘겨 실패).
+
+### 코드 흐름 (NAIVE)
+```mermaid
+sequenceDiagram
+    autonumber
+    participant K as k6
+    participant C as OrderController
+    participant S as NaiveOrderPlacer
+    participant H as HikariCP
+    participant DB as MySQL
+    K->>C: POST /orders
+    C->>S: place()
+    S->>H: 커넥션 요청
+    Note over H: 풀 10개를 200 스레드가 다툼<br/>대기 최대 약 2.4초(VUS 200), 3초 넘으면 503
+    H-->>S: 커넥션
+    S->>DB: SELECT stock (락 없음, 스냅샷 읽기)
+    S->>S: stock 100 → 99 계산 (자바 메모리)
+    S->>DB: INSERT orders
+    S->>DB: UPDATE stock = 99 (행 락 시작)
+    S->>DB: COMMIT (행 락 해제)
+    S-->>K: 201
+    Note over K,DB: 실측(VUS 200): p50 0.97초, p95 2.54초<br/>대부분은 일한 시간이 아니라 줄 선 시간
+```
+
+### 갱신 유실이 생기는 순간 (예시 시각)
+```mermaid
+sequenceDiagram
+    participant A as 주문 A
+    participant DB as product.stock
+    participant B as 주문 B
+    A->>DB: t=0ms SELECT → 100
+    B->>DB: t=1ms SELECT → 100 (A가 아직 안 씀)
+    A->>DB: t=5ms UPDATE stock=99, COMMIT
+    B->>DB: t=6ms UPDATE stock=99 (A의 결과를 덮어씀)
+    Note over A,B: 2개 팔렸는데 재고는 99<br/>실측: 재고 100에 주문 995건 (초과 판매 895)
+```
+
 ## 🔧 무엇을 만들었나
 
 | 파일 | 내용 |

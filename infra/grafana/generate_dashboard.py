@@ -87,6 +87,18 @@ panels[-1]["description"]="allowed = 통과해서 주문 로직으로 감, rejec
 ts("주문 응답 상태별 /초 (/orders)",[
  ('sum by (status) (rate(http_server_requests_seconds_count{application="ecommerce-load-lab", uri="/orders"}[30s]))',"{{status}}")],12,46,unit="reqps")
 panels[-1]["description"]="429가 늘면서 503(커넥션 못 받음)이 줄어드는지 본다. 빨리 거절(429, 수 ms)하는 것이 늦게 실패(503, 3초 대기)하는 것보다 서버에도 사용자에게도 낫다."
+row("대기열 (Phase 3-B)",54)
+ts("대기열: 줄 서기 / 결과 확정 /초",[
+ ('sum by (result) (rate(lab_queue_enqueue_total[30s]))',"접수 {{result}}"),
+ ('sum by (result) (rate(lab_queue_decided_total[30s]))',"확정 {{result}}")],0,55,w=8,unit="ops")
+panels[-1]["description"]="접수 accepted = 줄 섬, sold_out = 입구에서 바로 409, duplicate = 같은 사람이 또 누름. 확정 success = 주문 생성(= 대기열의 성공 TPS), sold_out = 차례가 왔는데 재고 없음. 확정 success가 평평하게 유지되는 높이가 이 방식의 처리량이다."
+ts("기다리는 사람 수",[('max(lab_queue_waiting)',"줄 길이")],8,55,w=8)
+panels[-1]["description"]="지금 줄에 서 있는 사람 수. 접수가 처리보다 빠르면 늘고, 몰림이 끝나면 처리 속도로 줄어든다. 기울기 = 처리 속도."
+ts("묶음 크기 · 결과까지 대기",[
+ ('sum(rate(lab_queue_batch_size_sum[30s])) / sum(rate(lab_queue_batch_size_count[30s]))',"평균 묶음 크기"),
+ ('histogram_quantile(0.99, sum by (le) (rate(lab_queue_wait_seconds_bucket[30s])))',"대기 p99 (초)"),
+ ('histogram_quantile(0.99, sum by (le) (rate(lab_queue_batch_duration_seconds_bucket[30s])))',"묶음 처리 p99 (초)")],16,55,w=8)
+panels[-1]["description"]="평균 묶음 크기: 몰릴 때 설정값(예: 50)에 가깝고 한가하면 1. 대기 p99: 줄 선 순간부터 결과 확정까지(폴링 간격 제외). 묶음 처리 p99: 묶음 1개의 DB 트랜잭션 + Redis 기록 시간 — 묶음이 커져도 이 값이 크게 안 늘면 커밋 비용을 나눠 내고 있다는 뜻."
 for _p in panels[_shift_from:]: _p["gridPos"]["y"]+=8
 for _p in panels[_shift2_from:]: _p["gridPos"]["y"]+=6
 dash={"uid":"load-lab","title":"Load Lab - 한눈에 보기","timezone":"browser","refresh":"5s",

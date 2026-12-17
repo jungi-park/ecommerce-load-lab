@@ -4,6 +4,7 @@ import com.lab.ecommerce.common.exception.NotFoundException
 import com.lab.ecommerce.order.domain.OrderRepository
 import com.lab.ecommerce.product.domain.ProductRepository
 import com.lab.ecommerce.product.infra.RedisStockStore
+import com.lab.ecommerce.queue.infra.RedisOrderQueue
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.bind.annotation.*
 
@@ -17,6 +18,7 @@ class LabAdminController(
     private val productRepository: ProductRepository,
     private val orderRepository: OrderRepository,
     private val redisStockStore: RedisStockStore,
+    private val orderQueue: RedisOrderQueue,
 ) {
     @PostMapping("/products/{id}/reset")
     @Transactional
@@ -24,6 +26,7 @@ class LabAdminController(
         val deleted = orderRepository.deleteByProductIdInBulk(id)
         if (productRepository.resetStock(id, stock) == 0) throw NotFoundException("product=$id")
         redisStockStore.set(id, stock) // REDIS_LUA 전략용 사본도 같이 맞춘다
+        orderQueue.reset(id)            // 대기열: 줄·중복 표시·품절 표시를 비운다
         return mapOf("productId" to id, "stock" to stock, "deletedOrders" to deleted)
     }
 

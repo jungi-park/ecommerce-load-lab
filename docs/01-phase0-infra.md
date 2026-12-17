@@ -6,6 +6,48 @@
 서버도 똑같아요. 고치기 전에 **체온계(Prometheus)** 와 **체온 그래프(Grafana)** 부터 달고,
 일부러 **감기 바이러스(k6 부하)** 를 넣어 봅니다.
 
+## 🗺️ 그림으로 보기
+
+### 아키텍처
+```mermaid
+flowchart LR
+    subgraph Host["내 노트북 (호스트)"]
+        App["Spring 앱 :8080<br/>Actuator /actuator/prometheus"]
+    end
+    subgraph Docker["Docker Desktop VM"]
+        K6["k6<br/>부하 발생기"]
+        MySQL[("MySQL :3307")]
+        Redis[("Redis")]
+        Prom["Prometheus"]
+        Graf["Grafana :3000"]
+    end
+    K6 -- "HTTP 요청" --> App
+    App --> MySQL
+    App --> Redis
+    Prom -- "5초마다 수집(scrape)" --> App
+    K6 -- "remote write<br/>클라이언트 측 응답시간" --> Prom
+    Graf -- "5초마다 조회" --> Prom
+```
+
+### 시간 흐름: 요청 하나가 그래프에 뜨기까지
+```mermaid
+sequenceDiagram
+    autonumber
+    participant K as k6
+    participant A as Spring 앱
+    participant P as Prometheus
+    participant G as Grafana
+    K->>A: POST /orders (t=0)
+    Note over A: 서버 측 시간은 Tomcat 스레드가<br/>요청을 잡은 순간부터 잰다<br/>(입구 대기는 안 보임)
+    A-->>K: 201 (t=수 ms~수 초)
+    Note over K: 클라이언트 측 시간 = 입구 대기 포함
+    K->>P: remote write (실행 중 계속)
+    P->>A: scrape (최대 5초 뒤)
+    A-->>P: 히스토그램 버킷 카운트
+    G->>P: 쿼리 (최대 5초 뒤)
+    Note over G: 요청부터 그래프까지 최대 약 10초<br/>1~3초짜리 실험은 점 1~2개로 뭉개진다<br/>→ 짧은 실험은 k6 결과 파일로 본다
+```
+
 ## 🔧 무엇을 만들었나
 
 | 구성 | 위치 | 역할 |
