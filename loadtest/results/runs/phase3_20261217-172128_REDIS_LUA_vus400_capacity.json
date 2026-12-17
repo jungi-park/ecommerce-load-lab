@@ -1,0 +1,50 @@
+{
+  "time": "2026-12-17 17:21:28",
+  "phase": "phase3",
+  "label": "capacity",
+  "strategy": "REDIS_LUA",
+  "vus": 400,
+  "iterations": 4000,
+  "stock": 4000,
+  "durationSec": 44.5,
+  "rps": 90,
+  "created": 4000,
+  "soldOut": 0,
+  "unavailable": 0,
+  "conflict": 0,
+  "failed": 0,
+  "failedNoResponse": 0,
+  "rateLimited": 0,
+  "rateLimit": null,
+  "latencyMs": {
+    "avg": 4182,
+    "min": 102,
+    "p50": 4365,
+    "p90": 4627,
+    "p95": 4690,
+    "p99": 4723,
+    "max": 4750
+  },
+  "servedLatencyMs": {
+    "p50": 4365,
+    "p95": 4690,
+    "p99": 4723,
+    "max": 4750
+  },
+  "consistency": {
+    "currentStock": 0,
+    "redisStock": 0,
+    "soldQuantity": 4000,
+    "lostUpdates": 0,
+    "productId": 1,
+    "initialStock": 4000,
+    "orderCount": 4000,
+    "oversold": 0,
+    "consistent": true
+  },
+  "thresholdsPassed": false,
+  "failedThresholds": [
+    "orders_served_duration p(99)<1000",
+    "http_req_duration{name:place_order} p(99)<1000"
+  ]
+}

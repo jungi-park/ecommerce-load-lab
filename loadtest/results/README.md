@@ -42,6 +42,9 @@
 | 12-17 17:10 | [PESSIMISTIC_LOCK (capacity)](runs/phase3_20261217-171014_PESSIMISTIC_LOCK_vus400_capacity.md) | 400 / 4,000 / 4000 | 49.8s | 80 | 3,765 | 0 | 0 | 235 | 0 | 4,904 | 5,731 | 5,826 | 5,788 | ✅ |
 | 12-17 17:11 | [PESSIMISTIC_LOCK (rl60)](runs/phase3_20261217-171150_PESSIMISTIC_LOCK_vus400_rl60.md) | 400 / 4,000 / 100 · RL 10/60 | 1.4s | 2,949 | 52 | 0 | 3,948 | 0 | 0 | 50 | 89 | 559 | 812 | ✅ |
 | 12-17 17:12 | [PESSIMISTIC_LOCK (rl40)](runs/phase3_20261217-171209_PESSIMISTIC_LOCK_vus400_rl40.md) | 400 / 4,000 / 100 · RL 10/40 | 1.2s | 3,377 | 38 | 0 | 3,962 | 0 | 0 | 52 | 84 | 134 | 751 | ✅ |
+| 12-17 17:20 | [CONDITIONAL_UPDATE (capacity)](runs/phase3_20261217-172022_CONDITIONAL_UPDATE_vus400_capacity.md) | 400 / 4,000 / 4000 | 40s | 100 | 3,768 | 0 | 0 | 227 | 5 | 3,833 | 4,829 | 4,949 | 4,171 | ✅ |
+| 12-17 17:21 | [REDIS_LUA (capacity)](runs/phase3_20261217-172128_REDIS_LUA_vus400_capacity.md) | 400 / 4,000 / 4000 | 44.5s | 90 | 4,000 | 0 | 0 | 0 | 0 | 4,365 | 4,690 | 4,723 | 4,723 | ✅ |
+| 12-17 17:23 | [OPTIMISTIC_LOCK (capacity)](runs/phase3_20261217-172331_OPTIMISTIC_LOCK_vus400_capacity.md) | 400 / 4,000 / 4000 | 100.4s | 40 | 718 | 0 | 0 | 84 | 3198 | 9,999 | 10,002 | 10,003 | 9,963 | ✅ |
 
 ## warmup
 
