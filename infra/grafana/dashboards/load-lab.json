@@ -786,6 +786,125 @@
           "legendFormat": "max · {{status}} [{{strategy}}]"
         }
       ]
+    },
+    {
+      "type": "row",
+      "title": "레이트리밋 (Phase 3)",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 59,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "type": "timeseries",
+      "title": "레이트리밋 판정/초",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 60,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "전체 판정"
+            },
+            "properties": [
+              {
+                "id": "custom.lineWidth",
+                "value": 3
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "white"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "max",
+            "mean"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(lab_ratelimit_total[30s]))",
+          "legendFormat": "전체 판정"
+        },
+        {
+          "refId": "B",
+          "expr": "sum by (result) (rate(lab_ratelimit_total[30s]))",
+          "legendFormat": "{{result}}"
+        }
+      ],
+      "description": "allowed = 통과해서 주문 로직으로 감, rejected = 입구 통이 비어 429, redis_error = Redis 장애로 검사 못 하고 통과시킴(fail-open). allowed가 설정한 초당 충전량(예: 250) 근처에서 평평하면 레이트리밋이 일하는 중이다. 꺼져 있으면 아무것도 기록하지 않는다."
+    },
+    {
+      "type": "timeseries",
+      "title": "주문 응답 상태별 /초 (/orders)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 60,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "max",
+            "mean"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (status) (rate(http_server_requests_seconds_count{application=\"ecommerce-load-lab\", uri=\"/orders\"}[30s]))",
+          "legendFormat": "{{status}}"
+        }
+      ],
+      "description": "429가 늘면서 503(커넥션 못 받음)이 줄어드는지 본다. 빨리 거절(429, 수 ms)하는 것이 늦게 실패(503, 3초 대기)하는 것보다 서버에도 사용자에게도 낫다."
     }
   ],
   "tags": [

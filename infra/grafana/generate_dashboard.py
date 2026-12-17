@@ -77,6 +77,16 @@ ts("k6 주문 응답시간 (클라이언트 측) — 201 성공 / 409 품절",[
  (f'k6_http_req_duration_p95{{name="place_order", status=~"201|409"}}',"p95 · {{status}} [{{strategy}}]"),
  (f'k6_http_req_duration_p99{{name="place_order", status=~"201|409"}}',"p99 · {{status}} [{{strategy}}]"),
  (f'k6_http_req_duration_max{{name="place_order", status=~"201|409"}}',"max · {{status}} [{{strategy}}]")],12,37,unit="s")
+row("레이트리밋 (Phase 3)",45)
+ts("레이트리밋 판정/초",[
+ ('sum(rate(lab_ratelimit_total[30s]))',"전체 판정"),
+ ('sum by (result) (rate(lab_ratelimit_total[30s]))',"{{result}}")],0,46,unit="ops")
+panels[-1]["fieldConfig"]["overrides"]=[{"matcher":{"id":"byName","options":"전체 판정"},
+ "properties":[{"id":"custom.lineWidth","value":3},{"id":"color","value":{"mode":"fixed","fixedColor":"white"}}]}]
+panels[-1]["description"]="allowed = 통과해서 주문 로직으로 감, rejected = 입구 통이 비어 429, redis_error = Redis 장애로 검사 못 하고 통과시킴(fail-open). allowed가 설정한 초당 충전량(예: 250) 근처에서 평평하면 레이트리밋이 일하는 중이다. 꺼져 있으면 아무것도 기록하지 않는다."
+ts("주문 응답 상태별 /초 (/orders)",[
+ ('sum by (status) (rate(http_server_requests_seconds_count{application="ecommerce-load-lab", uri="/orders"}[30s]))',"{{status}}")],12,46,unit="reqps")
+panels[-1]["description"]="429가 늘면서 503(커넥션 못 받음)이 줄어드는지 본다. 빨리 거절(429, 수 ms)하는 것이 늦게 실패(503, 3초 대기)하는 것보다 서버에도 사용자에게도 낫다."
 for _p in panels[_shift_from:]: _p["gridPos"]["y"]+=8
 for _p in panels[_shift2_from:]: _p["gridPos"]["y"]+=6
 dash={"uid":"load-lab","title":"Load Lab - 한눈에 보기","timezone":"browser","refresh":"5s",

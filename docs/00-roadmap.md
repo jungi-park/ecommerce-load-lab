@@ -34,7 +34,7 @@
 | 0 | 인프라 + 관측 | "재지 못하면 고칠 수 없다" | Docker Compose, Actuator, Prometheus, Grafana, k6 |
 | 1 | 순진한 주문 | **초과 판매·갱신 유실 재현** | Spring MVC, JPA, MySQL, HikariCP |
 | 2 | 재고 동시성 4종 비교 | 정합성 vs TPS vs p99 | 비관적 락, 낙관적 락, 조건부 UPDATE, Redis Lua |
-| 3 | 레이트리밋 + 대기열 | 봇·폭주 트래픽 차단, DB 보호 | Redis 토큰 버킷(Lua), ZSET 대기열 |
+| 3 | 레이트리밋 + 대기열 | 폭주 트래픽에서 DB 보호, 선착순 공정성 | Redis 토큰 버킷(Lua), ZSET 대기열 |
 | 4 | 주문 이벤트 | DB 커밋과 메시지 발행 불일치 | Transactional Outbox, Kafka, Inbox 멱등, 재시도 토픽/DLT |
 | 5 | 비동기 + 외부 장애 | 느린 결제 API가 전체를 멈추게 하는 상황 | @Async, 가상 스레드, 타임아웃, 서킷 브레이커 |
 | 6 | 상품 조회·검색 | 조회 폭주, 캐시 만료 순간 DB 몰림 | Redis 캐시(스탬피드 방지), Elasticsearch(nori/ngram, knn) |

@@ -1,0 +1,50 @@
+{
+  "time": "2026-12-17 17:05:30",
+  "phase": "phase3",
+  "label": "rl250",
+  "strategy": "PESSIMISTIC_LOCK",
+  "vus": 400,
+  "iterations": 4000,
+  "stock": 100,
+  "durationSec": 4.4,
+  "rps": 900,
+  "created": 100,
+  "soldOut": 730,
+  "unavailable": 0,
+  "conflict": 0,
+  "failed": 0,
+  "failedNoResponse": 0,
+  "rateLimited": 3170,
+  "rateLimit": "50/250",
+  "latencyMs": {
+    "avg": 372,
+    "min": 17,
+    "p50": 72,
+    "p90": 1542,
+    "p95": 1820,
+    "p99": 2158,
+    "max": 2895
+  },
+  "servedLatencyMs": {
+    "p50": 1491,
+    "p95": 2156,
+    "p99": 2219,
+    "max": 2895
+  },
+  "consistency": {
+    "currentStock": 0,
+    "redisStock": 100,
+    "soldQuantity": 100,
+    "oversold": 0,
+    "lostUpdates": 0,
+    "initialStock": 100,
+    "orderCount": 100,
+    "consistent": true,
+    "productId": 1
+  },
+  "thresholdsPassed": false,
+  "failedThresholds": [
+    "http_req_duration{name:place_order} p(99)<1000",
+    "orders_served_duration p(99)<1000"
+  ]
+}

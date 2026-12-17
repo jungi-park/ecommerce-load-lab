@@ -84,7 +84,7 @@ com.lab.ecommerce
 | 0 | 인프라 + 관측 | ✅ | [01-phase0-infra.md](docs/01-phase0-infra.md) |
 | 1 | 순진한 주문 (초과 판매 재현) | ✅ | [02-phase1-naive-order.md](docs/02-phase1-naive-order.md) |
 | 2 | 재고 동시성 4종 비교 | ✅ | [03-phase2-stock-concurrency.md](docs/03-phase2-stock-concurrency.md) |
-| 3 | 레이트리밋 + 대기열 | ⏳ | |
+| 3 | 레이트리밋 + 대기열 | 🚧 3-A 레이트리밋 | [04-phase3-rate-limit.md](docs/04-phase3-rate-limit.md) |
 | 4 | Outbox + Kafka + Inbox | ⏳ | |
 | 5 | 비동기 + 서킷 브레이커 | ⏳ | |
 | 6 | 캐시 + Elasticsearch 검색 | ⏳ | |
